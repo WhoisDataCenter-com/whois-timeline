@@ -1,0 +1,324 @@
+openapi: 3.0.3
+
+info:
+  title: Free WHOIS Timeline API
+  version: 1.0.0
+  description: >
+    Track WHOIS changes for any domain name over time with the
+    WhoisDataCenter WHOIS Timeline API. See changes in registrar,
+    registrant, company, country, email, nameservers, domain status,
+    expiry date, update date, and other WHOIS information.
+
+  contact:
+    name: WhoisDataCenter
+    url: https://whoisdatacenter.com
+
+servers:
+  - url: https://api.whoisdatacenter.com/v4
+    description: WhoisDataCenter Production API
+
+paths:
+  /domain/whois/timeline:
+    get:
+      summary: WHOIS Timeline Lookup
+      description: >
+        Get a timeline of WHOIS records for a domain and see exactly
+        what changed between each historical snapshot.
+
+      operationId: getWhoisTimeline
+
+      tags:
+        - WHOIS Timeline
+
+      security:
+        - apiKeyAuth: []
+
+      parameters:
+        - name: domain
+          in: query
+          required: true
+          description: Domain name to look up.
+          schema:
+            type: string
+          example: marketxy.com
+
+      responses:
+        '200':
+          description: WHOIS timeline returned successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WhoisTimelineResponse'
+
+              example:
+                execution_time_ms: 2136
+                status: true
+                domain_name: marketxy.com
+                total_snapshots: 9
+                timeline_events: 9
+                data:
+                  - query_time: ""
+                    event: first_seen
+                    snapshot:
+                      domain_name: marketxy.com
+                      query_time: ""
+                      create_date: "2017-04-07"
+                      update_date: null
+                      expiry_date: "2018-04-07"
+                      domain_registrar_name: "HiChina Zhicheng Technology Limited"
+                      registrant_name: "Nexperian Holding Limited"
+                      registrant_company: "Nexperian Holding Limited"
+                      registrant_country: "CHINA"
+                      registrant_email: "yuming@yinsibaohu.aliyun.com"
+                      name_server_1: ""
+                      name_server_2: ""
+                      name_server_3: ""
+                      name_server_4: ""
+                      domain_status_1: ""
+                      domain_status_2: ""
+                    changes: null
+
+                  - query_time: "2014-02-17 08:00:00 UTC"
+                    event: changed
+                    snapshot:
+                      domain_name: marketxy.com
+                      query_time: "2014-02-17 08:00:00 UTC"
+                      create_date: "2008-08-16"
+                      update_date: "2013-10-14"
+                      expiry_date: "2015-08-16"
+                      domain_registrar_name: "GODADDY.COM; LLC"
+                      registrant_name: "Ralf Nielsen"
+                      registrant_company: ""
+                      registrant_country: "DENMARK"
+                      registrant_email: "ralf.a.nielsen@gmail.com"
+                      name_server_1: "NS63.DOMAINCONTROL.COM"
+                      name_server_2: "NS64.DOMAINCONTROL.COM"
+                      name_server_3: ""
+                      name_server_4: ""
+                      domain_status_1: "clientDeleteProhibited"
+                      domain_status_2: "clientRenewProhibited"
+
+                    changes:
+                      registrant_name:
+                        from: "Nexperian Holding Limited"
+                        to: "Ralf Nielsen"
+
+                      registrant_email:
+                        from: "yuming@yinsibaohu.aliyun.com"
+                        to: "ralf.a.nielsen@gmail.com"
+
+                      registrant_company:
+                        from: "Nexperian Holding Limited"
+                        to: ""
+
+                      registrant_country:
+                        from: "CHINA"
+                        to: "DENMARK"
+
+                      name_server_1:
+                        from: ""
+                        to: "NS63.DOMAINCONTROL.COM"
+
+                      name_server_2:
+                        from: ""
+                        to: "NS64.DOMAINCONTROL.COM"
+
+                      domain_registrar_name:
+                        from: "HiChina Zhicheng Technology Limited"
+                        to: "GODADDY.COM; LLC"
+
+                      expiry_date:
+                        from: "2018-04-07"
+                        to: "2015-08-16"
+
+        '400':
+          description: Invalid or missing domain parameter.
+
+        '401':
+          description: Invalid or missing API key.
+
+        '403':
+          description: Access denied.
+
+        '404':
+          description: No WHOIS timeline records found for the domain.
+
+        '429':
+          description: Rate limit exceeded.
+
+        '500':
+          description: Internal server error.
+
+components:
+
+  securitySchemes:
+    apiKeyAuth:
+      type: apiKey
+      in: query
+      name: apiKey
+      description: >
+        Your WhoisDataCenter API key. Never publish your real API key
+        in public code or GitHub repositories.
+
+  schemas:
+
+    WhoisTimelineResponse:
+      type: object
+      properties:
+
+        execution_time_ms:
+          type: integer
+          description: API execution time in milliseconds.
+          example: 2136
+
+        status:
+          type: boolean
+          description: Shows whether the API request was successful.
+          example: true
+
+        domain_name:
+          type: string
+          description: Domain name used for the timeline lookup.
+          example: marketxy.com
+
+        total_snapshots:
+          type: integer
+          description: Total number of historical WHOIS snapshots found.
+          example: 9
+
+        timeline_events:
+          type: integer
+          description: Total number of timeline events returned.
+          example: 9
+
+        data:
+          type: array
+          description: List of WHOIS timeline events.
+          items:
+            $ref: '#/components/schemas/TimelineEvent'
+
+    TimelineEvent:
+      type: object
+      properties:
+
+        query_time:
+          type: string
+          nullable: true
+          description: Date and time when the WHOIS snapshot was recorded.
+          example: "2014-02-17 08:00:00 UTC"
+
+        event:
+          type: string
+          description: Type of timeline event.
+          enum:
+            - first_seen
+            - changed
+          example: changed
+
+        snapshot:
+          $ref: '#/components/schemas/WhoisSnapshot'
+
+        changes:
+          type: object
+          nullable: true
+          description: >
+            Shows exact fields that changed from the previous WHOIS
+            snapshot, including old and new values.
+          additionalProperties:
+            $ref: '#/components/schemas/FieldChange'
+
+    WhoisSnapshot:
+      type: object
+      properties:
+
+        domain_name:
+          type: string
+          nullable: true
+          example: marketxy.com
+
+        query_time:
+          type: string
+          nullable: true
+          example: "2014-02-17 08:00:00 UTC"
+
+        create_date:
+          type: string
+          nullable: true
+          example: "2008-08-16"
+
+        update_date:
+          type: string
+          nullable: true
+          example: "2013-10-14"
+
+        expiry_date:
+          type: string
+          nullable: true
+          example: "2015-08-16"
+
+        domain_registrar_name:
+          type: string
+          nullable: true
+          example: "GODADDY.COM; LLC"
+
+        registrant_name:
+          type: string
+          nullable: true
+          example: "Ralf Nielsen"
+
+        registrant_company:
+          type: string
+          nullable: true
+
+        registrant_country:
+          type: string
+          nullable: true
+          example: "DENMARK"
+
+        registrant_email:
+          type: string
+          nullable: true
+
+        name_server_1:
+          type: string
+          nullable: true
+          example: "NS63.DOMAINCONTROL.COM"
+
+        name_server_2:
+          type: string
+          nullable: true
+          example: "NS64.DOMAINCONTROL.COM"
+
+        name_server_3:
+          type: string
+          nullable: true
+
+        name_server_4:
+          type: string
+          nullable: true
+
+        domain_status_1:
+          type: string
+          nullable: true
+          example: "clientDeleteProhibited"
+
+        domain_status_2:
+          type: string
+          nullable: true
+          example: "clientRenewProhibited"
+
+    FieldChange:
+      type: object
+      description: Old and new values for a changed WHOIS field.
+      properties:
+
+        from:
+          nullable: true
+          description: Previous value.
+
+        to:
+          nullable: true
+          description: New value.
+
+security:
+  - apiKeyAuth: []
