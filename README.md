@@ -1,4 +1,4 @@
-# Free WHOIS Timeline API
+# WHOIS Timeline
 
 Track WHOIS changes for any domain name over time with the WhoisDataCenter WHOIS Timeline API.
 
